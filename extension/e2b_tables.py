@@ -618,6 +618,11 @@ Dataset & $n$ & $|A|$ & GranW & GranW-B & GranW & GranW-B & Tuning (s) & SVM$_{{
 
 
 def extras(d, meta, names):
+    pc = HERE / "e1i_float64_check.csv"   # single- vs double-precision storage of s_a (e1i_float64_check.py)
+    if pc.exists():
+        p = pd.read_csv(pc)
+        num("precNsearch", len(p), "{}"); num("precNequal", int(p.equal.sum()), "{}")
+        num("precFlips", int(p.pairs_flip_A.sum()), "{}")
     t, _ = by_ds(d, ["P2", "P4"], "gmean", names)
     w, _ = by_ds(d, ["P2", "P4"], "worst_recall", names)
     for T, mk in ((t, "G"), (w, "W")):

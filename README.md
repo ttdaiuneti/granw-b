@@ -8,6 +8,11 @@ no imputed value. GranW-B selects attributes with the criterion gamma^w, compute
 leave-one-out class masses of GranW, by the tolerant backward search, and then classifies with GranW
 on the selected reduct.
 
+> **MAR results.** The MAR results reported in the paper use average ranks for tied values. They are
+> the files in `extension/e1h/`, produced through the patched MAR loader of `extension/mar_avg.py`;
+> `e2b_tables.py` and `audit_tables.py` read them automatically. The row-order MAR files in
+> `extension/e1_out/` are kept for comparison only. See [MAR with average ranks](#mar-with-average-ranks).
+
 ## Layout
 
 | Path | Content |
@@ -68,6 +73,7 @@ block at a time and skips blocks that are already stored, so it can be interrupt
 | `e1_shared_check.py` | `e1_shared_check.csv` | External methods on GranW's reduct. |
 | `e1_gate_reproduce.py` | (prints) | Agreement of `e1_core.py` with the separate implementation (`raw_results.csv`). |
 | `e1h_run_all.py`, `mar_avg.py` | `e1h/` | Group C under MAR (see below). |
+| `e1i_float64_check.py` | `e1i_float64_check.csv` | The searches of GranW and GranW-B rerun with every s_a stored in double precision. |
 
 ### MAR with average ranks
 
