@@ -15,6 +15,8 @@ import e2b_tables as E
 warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent
 MS = HERE.parent / "generated"
+(MS / "tables").mkdir(parents=True, exist_ok=True)
+(MS / "figures").mkdir(parents=True, exist_ok=True)
 INJ = [2026, 2027, 2028]          # captions say "three versions"
 FAM = E.FAMILY
 NEED = FAM + ["P1", "P3"]

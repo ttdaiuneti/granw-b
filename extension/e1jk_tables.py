@@ -16,6 +16,8 @@ from e2b_tables import hodges_lehmann
 warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent
 MS = HERE.parent / "generated"
+(MS / "tables").mkdir(parents=True, exist_ok=True)
+(MS / "figures").mkdir(parents=True, exist_ok=True)
 WORD = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 NUM = {}
 FAM_A = [("oefgw", "P4", "OEFRSI+GranW", r"\quad OEFRSI"),

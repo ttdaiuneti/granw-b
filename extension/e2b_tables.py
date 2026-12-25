@@ -17,6 +17,8 @@ import foldwise_override as FO  # noqa: E402
 from e1_stats import holm
 
 MS = HERE.parent / "generated"
+(MS / "tables").mkdir(parents=True, exist_ok=True)
+(MS / "figures").mkdir(parents=True, exist_ok=True)
 TAB = MS / "tables"
 TAB.mkdir(parents=True, exist_ok=True)
 MARGIN = 0.02

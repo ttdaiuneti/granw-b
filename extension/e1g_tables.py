@@ -15,6 +15,8 @@ from scipy.stats import wilcoxon
 warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent
 MS = HERE.parent / "generated"
+(MS / "tables").mkdir(parents=True, exist_ok=True)
+(MS / "figures").mkdir(parents=True, exist_ok=True)
 matplotlib.rcParams.update({"font.family": "serif", "font.serif": ["DejaVu Serif"], "mathtext.fontset": "cm",
                             "axes.unicode_minus": True, "font.size": 9, "pdf.fonttype": 42})
 WORD = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]

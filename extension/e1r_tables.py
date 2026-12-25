@@ -9,6 +9,8 @@ from scipy.stats import wilcoxon
 
 HERE = Path(__file__).resolve().parent
 MS = HERE.parent / "generated"
+(MS / "tables").mkdir(parents=True, exist_ok=True)
+(MS / "figures").mkdir(parents=True, exist_ok=True)
 NUM = {}
 
 

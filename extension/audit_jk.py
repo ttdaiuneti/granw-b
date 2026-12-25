@@ -22,6 +22,8 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 MS = HERE.parent / "generated"
+(MS / "tables").mkdir(parents=True, exist_ok=True)
+(MS / "figures").mkdir(parents=True, exist_ok=True)
 for _d in (HERE.parent / "granw-b", HERE.parent):     # local copies of the UCI files (netcache), no download
     if (_d / "netcache.py").exists():
         sys.path.insert(0, str(_d))

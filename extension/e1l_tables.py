@@ -16,6 +16,8 @@ from e1_stats import holm
 warnings.filterwarnings("ignore")
 HERE = Path(__file__).resolve().parent
 MS = HERE.parent / "generated"
+(MS / "tables").mkdir(parents=True, exist_ok=True)
+(MS / "figures").mkdir(parents=True, exist_ok=True)
 NUM = {}
 VARIANTS = ["literal", "kceil", "kfloor", "zz_inf", "kw1", "first_index", "finite_log", "log2", "nominal_ordinal"]
 LABEL = {"literal": r"As run (Table~\ref{tab:reducers})",
