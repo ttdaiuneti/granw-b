@@ -13,6 +13,7 @@ from e1_data import HERE
 from e1b_data import all_loaders_b
 import mar_avg
 mar_avg.patch()
+import foldwise_override as FO  # noqa: E402
 from e1_stats import holm
 
 MS = HERE.parent / "generated"
@@ -143,6 +144,9 @@ def load():
     # group-C MAR with average ranks (mar_avg.py): rows read from e1h/
     e1, b, c1c, c1d = (mar_avg.swap_mar(e1, "e1_out"), mar_avg.swap_mar(b, "e1b_out"),
                        mar_avg.swap_mar(c1c, "e1c_out"), mar_avg.swap_mar(c1d, "e1d_out"))
+    # external methods with fold-wise scaling only (E1p, e1p_config.md) replace the locked rows
+    e1, b, c1c, c1d = (FO.apply(e1, "e1_out"), FO.apply(b, "e1b_out"), FO.apply(c1c, "e1c_out"),
+                       FO.apply(c1d, "e1d_out"))
     cof = pd.concat([e1, full, c1c, c1d], ignore_index=True)  # e1c: baseline trên B* của GranW-B (§11)
     tuned = b[b.method.str.endswith("_T") | b.method.isin(["P2atP4delta", "IFROWANN"])]  # IFROWANN: nhóm D (e1b_ifrowann_d.py)
     fb = b[b.method.str.endswith("_fallback")]
@@ -643,11 +647,19 @@ def extras(d, meta, names):
     x = f["P4"] - f["P2"]
     num("foldWins", int((x > 1e-9).sum()), "{}"); num("foldLosses", int((x < -1e-9).sum()), "{}")
     num("foldTies", int((x.abs() <= 1e-9).sum()), "{}"); num("foldN", len(x), "{}")
-    sc = pd.read_csv(HERE / "e1_shared_check.csv")
+    sc = pd.read_csv(HERE / "e1p_out" / "shared" / "shared.csv")   # fold-wise scaling only (E1p)
     sc = sc[sc.dataset.isin(names)]
     old = ["SVM_bal", "SMOTE_SVM", "MICE_SMOTE_SVM", "IFROWANN", "kNN_polar", "SVM_polar", "SMOTE_kNN", "kNN", "SVM"]
     full, _ = by_ds(d, ["P2"] + old, "gmean", names)
     atB = sc.groupby(["dataset", "method"]).gmean.mean().unstack()
+    # polar encoding with min-max fitted on the training fold (e1n_polar_foldwise.py) replaces the two
+    # untuned polar baselines of e1_out, which read the table scaled before the folds
+    pf = pd.read_csv(HERE / "e1n_polar_foldwise.csv")
+    pf = pf[pf.dataset.isin(names)].groupby(["dataset", "method"]).gmean.mean().unstack()
+    full = full.copy()
+    for c in ("kNN_polar", "SVM_polar"):
+        full[c] = pf[c].reindex(full.index)
+        atB[c + "@B"] = pf[c + "@B"].reindex(atB.index)
     drops = {c: (atB[c + "@B"] - full[c]).mean() for c in old}
     num("sharedDropSVMbal", drops["SVM_bal"], "{:+.3f}")
     num("sharedDropMin", min(drops.values()), "{:+.3f}"); num("sharedDropMax", max(drops.values()), "{:+.3f}")

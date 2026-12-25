@@ -164,3 +164,61 @@ Lý do: góp ý phản biện ngoài, mục 17: Bảng B3 (e1_harness) điền k
 probe chung, không dùng nhãn). Chạy lại cùng 3-NN và SVM-RBF mặc định, cùng tập rút gọn đã lưu (cột `reduct`
 của P2, P4 trong e1_out; ALL = mọi thuộc tính), cùng 25 khối, nhưng điền trung vị/mode và min-max FIT trên fold
 huấn luyện. Ghi `e1f_harness_infold.csv`. Báo cả hai phiên bản; diễn giải chính dựa trên bản trong fold.
+
+## 15. E1j — bộ rút gọn đã công bố có xử lý mất cân bằng (CHỐT 2026-12-24, TRƯỚC khi chạy)
+Lý do: bài đề xuất một tiêu chí rút gọn nhưng chưa so với bộ rút gọn đã công bố nào có xử lý mất cân bằng. Li & Guo 2023 không cài đúng bài gốc được (Eq. 3 không nói gộp
+khoảng cách nhiều thuộc tính thế nào; tập biên theo từng đối tượng, μ ở Eq. 10, f ở Eq. 11 không định nghĩa; không có
+mã; đã xem ảnh trang 4–6). Người dùng chọn (2026-12-24): Pan, Chen, Xu (FSS 2025/2026, OEFRSI, L450) và Zhang et al.
+(GrC 2018, SMOTE-NDERR, L102). Không sửa file đã khóa; ghi `e1j_out/<name>.csv`, khóa `E1j_LOCK.sha256` khi xong.
+1. Dữ liệu và fold: 17 bộ thật (nhóm A, B), cùng 5×5 fold (seed 42–46), cùng inner 3-fold (seed·100+fold) như E1.
+   Nhóm C/D không chạy.
+2. Đầu vào của hai bộ rút gọn (cả hai bài gốc dùng dữ liệu đầy đủ): `e1b_baselines.Prep(impute="simple")` fit trên
+   phần huấn luyện (trung vị/mode, MinMax). Rút gọn ở mức THUỘC TÍNH GỐC để so được với |B*| của GranW-B: khoảng cách
+   theo thuộc tính d_a = |x_a − y_a| (liên tục, đã MinMax, cắt [0,1]) hoặc 1[x_a ≠ y_a] (định danh) — lựa chọn của
+   chúng tôi cho thuộc tính định danh, bài gốc không nêu.
+3. OEFRSI (Pan et al., Definitions 1–11, Algorithm 1; công thức đối chiếu ảnh trang 6–9):
+   - R_A = 1 − d_A, d_A = Chebyshev (max theo thuộc tính) như Eq. 16. K_A(x) = k điểm gần nhất, gồm chính x (quan hệ
+     phản xạ, Eq. 1–2). IOverlap = ∪_i (upper kNN(D_i) − D_i) = các x có điểm khác lớp trong K_A(x).
+   - hit/miss (Def. 1): k láng giềng gần nhất trong lớp của x (không tính x) và trong lớp D_j; tìm trong lớp nhỏ hơn
+     của cặp (D_i, D_j) dùng max(1, round(k/IR_ij)) (Def. 2 lời bình, Eq. 14 lời bình); cắt theo cỡ lớp.
+     OD, ID theo Eq. 11 với k là số láng giềng miss đã dùng; giới hạn khi tập rỗng: min(∅) = +∞, nên MOH rỗng ⇒ OD = 0,
+     MIH rỗng ⇒ ID = +∞; SD = ID/OD theo Eq. 12 với 0/0 := 0 (mọi miss trong vùng hit là chồng lấn tối đa); SD(x) = min_j
+     (Eq. 13); Overlap = {x ∈ IOverlap : SD(x) ≤ 1}. Lớp thiểu số: |D_i| < n/q (§3.1). Cặp chồng lấn theo Def. 4.
+   - Sim theo Eq. 14, ε^x_y theo Eq. 15, xấp xỉ theo Eq. 16, OFI theo Eq. 18–19 với log tự nhiên (bài không nêu cơ số);
+     |·| của tập mờ = tổng độ thuộc. α/β ∈ {0, 1} cho OFI = +∞ (đúng công thức).
+   - Algorithm 1: thêm thuộc tính có SIG = OFI_red − OFI_{red∪a} lớn nhất nếu SIG > δ, dừng khi không còn. Vòng đầu
+     (OFI_∅ = ∞ ở dòng 1 làm SIG vô hạn với mọi a) chọn a có OFI_{a} nhỏ nhất — cách đọc của chúng tôi; dòng 11
+     "TR = TR ∪ a_i" đọc là tr = red ∪ {a_i} của ứng viên tốt nhất.
+   - δ ở Eq. 14 (độ rộng nhân Gauss) cùng ký hiệu với δ dừng ở Algorithm 1; đọc đúng chữ: cùng một δ, nên δ = 0 của lưới
+     gốc bị loại (chia cho 0). Lưới 6 cấu hình (cùng ngân sách với các phương pháp khác): k ∈ {0.05, 0.15, 0.30}·n ×
+     δ ∈ {0.01, 0.05}, phủ hai đầu lưới của bài gốc (k từ 0.05n đến 0.3n; δ từ 0 đến 0.05).
+4. SMOTE-NDERR (Zhang et al., Eq. 6–9, Algorithm 1–2; đối chiếu ảnh trang): SMOTE trên phần huấn luyện bằng
+   `e1b_baselines._smote` (SMOTE/SMOTENC/SMOTEN, k = min(5, n_min − 1), mọi lớp không phải đa số lên bằng lớp đa số,
+   random_state = seed), rồi khoảng cách Euclid trên các d_a của tập con; bán kính theo điểm Eq. 6, lân cận không gồm
+   chính điểm (Eq. 7), NEC = đa số trong lân cận (hòa → lớp chỉ số nhỏ nhất), NDER = tỉ lệ sai kiểu bỏ một (Eq. 8).
+   Algorithm 2: A = argmin NDER_{a}, rồi thêm argmin NDER_{A∪a} cho đến khi NDER_A ≤ NDER_AT. Lưới bán kính 6 giá trị
+   δ ∈ {0.05, 0.10, …, 0.30} (bài gốc 0.03–0.30).
+5. Bộ phân lớp trên tập con (mỗi bộ rút gọn × hai bộ phân lớp = 4 pipeline):
+   - `OEFRSI+GranW`, `NDERR+GranW`: bộ phân lớp GranW (e1_core.granule_predict, có trọng số) với δ_G ∈ {0.05,…,0.30}.
+     Đây là so sánh chính: cùng bộ phân lớp với GranW-B (P4), chỉ khác tiêu chí rút gọn.
+   - `OEFRSI+SVMbal`, `NDERR+SVMbal`: SVM_bal_T (cùng Prep, cùng lưới 6 cấu hình SVM như E1b) trên tập con.
+   Tinh chỉnh chung trong inner 3-fold: mỗi pipeline chọn cặp (cấu hình bộ rút gọn, cấu hình bộ phân lớp) có tổng G-mean
+   trong lớn nhất (6 × 6 ô; bộ rút gọn chạy 6 lần mỗi fold trong). Rồi chạy lại bộ rút gọn với cấu hình đã chọn trên
+   toàn bộ phần huấn luyện ngoài, đánh giá trên fold ngoài.
+6. Ghi theo block: như FIELDS của e1b_run, thêm cấu hình đã chọn, reduct (chỉ số thuộc tính), |B|, thời gian rút gọn.
+7. Phân tích chốt trước (17 bộ thật, cấp dataset, G-mean và độ nhạy lớp kém nhất):
+   (a) chính: P4 − `OEFRSI+GranW`, P4 − `NDERR+GranW`; Holm trên 2 so sánh mỗi độ đo; Δ, W/T/L, Wilcoxon hai phía
+       (zsplit), HL + KTC 95%.
+   (b) phụ: `SVM_bal_T@B4` (E1c) − `OEFRSI+SVMbal`, `SVM_bal_T@B4` − `NDERR+SVMbal` (cùng SVM, khác tập con);
+       |B| trung bình; thời gian rút gọn.
+8. Quy tắc diễn giải chốt trước: báo đúng kết quả theo từng hướng. P4 hơn có ý nghĩa → bằng chứng tiêu chí gắn với bộ
+   phân lớp tốt hơn tiêu chí mất cân bằng đã công bố khi cùng bộ phân lớp. Không khác biệt → nêu đúng như vậy, kèm |B|.
+   Đối thủ hơn → báo trung thực và giải thích bằng cơ chế của đối thủ. Không đổi GranW-B, lưới hay đối thủ theo kết quả.
+   Sửa thủ tục (2026-12-24, trước khi có kết quả nào trong e1j_out): ghi `e1j_out/<name>__s<seed>.csv` (một file mỗi
+   cặp dataset–seed) để chạy song song theo seed; nội dung từng dòng không đổi. Đã kiểm: block Hepatitis s42 f1 của bản
+   mới trùng bản smoke cũ ở mọi cột trừ cột thời gian.
+   Sửa thủ tục 2 (2026-12-25, sau lần chạy đầu; lúc kiểm lần chạy đã in trung bình G-mean tạm của bốn pipeline trên các block có sẵn, chưa chạy kiểm định nào; sửa này chỉ là lỗi kỹ thuật, không phụ thuộc kết quả): `SimpleImputer` của sklearn bỏ
+   cột thiếu toàn bộ trong phần huấn luyện, làm Anneal (s43 f5, fold trong) lỗi kích thước. Cột như vậy giữ lại thành
+   hằng số 0 (khoảng cách 0 với mọi cặp, không bao giờ có ích). Đã kiểm: block Anneal s42 f1 và Heart_Hungarian s42 f2
+   chạy lại bằng mã mới trùng e1j_out ở mọi cột trừ thời gian; các block đã xong không gặp cột rỗng nên không đổi.
+   Chạy tiếp (resumable) các block còn thiếu: Anneal s43 f5, Heart_Hungarian s44–s46.

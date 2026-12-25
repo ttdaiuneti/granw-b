@@ -1,0 +1,8 @@
+# /usr/bin/time -l, 2026-12-25, nice 19, BLAS 1 thread, seed 42 fold 1; bytes
+Sick n_train 3017 m 27 S bytes 983047212 dtype float32 B [1, 9, 18, 19, 21, 25, 26] sec 376.4
+          3804872704  maximum resident set size
+          3721464880  peak memory footprint
+Hypothyroid n_train 2530 m 25 S bytes 640090000 dtype float32 B [14, 15, 18, 22] sec 241.4
+          2558869504  maximum resident set size
+          2456226144  peak memory footprint
+

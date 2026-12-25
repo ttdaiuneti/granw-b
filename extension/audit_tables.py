@@ -31,7 +31,8 @@ def read(dirname):
 
 
 import mar_avg  # group-C MAR with average ranks: rows from e1h/ replace the locked *_MAR rows
-raw = pd.concat([mar_avg.swap_mar(read(s), s) if s != "e1b_out_full" else read(s)
+import foldwise_override as FO  # external methods with fold-wise scaling only (E1p)
+raw = pd.concat([FO.apply(mar_avg.swap_mar(read(s), s), s) if s != "e1b_out_full" else read(s)
                  for s in ("e1_out", "e1b_out", "e1b_out_full", "e1c_out", "e1d_out")],
                 ignore_index=True)
 raw = raw.drop_duplicates(subset=["dataset", "seed", "fold", "method"], keep="last")

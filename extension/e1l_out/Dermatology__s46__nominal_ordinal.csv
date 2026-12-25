@@ -1,0 +1,6 @@
+dataset,group,seed,fold,variant,method,reducer_cfg,clf_cfg,reduct,reduct_size,n_attr,empty_reduct,accuracy,gmean,worst_recall,macro_f1,time_tune_s,time_reduct_s
+Dermatology,A,46,1,nominal_ordinal,OEFRSI+GranW,"(0.05, 0.01)",0.15,"[10, 14, 20, 23, 26, 27]",6,34,False,1.0,1.0,1.0,1.0,2.6493506250008068,0.31975312500071595
+Dermatology,A,46,2,nominal_ordinal,OEFRSI+GranW,"(0.3, 0.01)",0.1,"[20, 21, 27, 32]",4,34,False,0.9726027397260274,0.9673824874398687,0.9545454545454546,0.9674688057040999,2.523232375000589,0.26826837500084366
+Dermatology,A,46,3,nominal_ordinal,OEFRSI+GranW,"(0.05, 0.01)",0.1,"[5, 10, 14, 20, 21, 27]",6,34,False,0.8904109589041096,0.9182250567818114,0.8431372549019608,0.8805237315875614,2.531676125001468,0.3179694169994036
+Dermatology,A,46,4,nominal_ordinal,OEFRSI+GranW,"(0.15, 0.01)",0.1,"[14, 19, 20, 27, 28]",5,34,False,1.0,1.0,1.0,1.0,2.6373894169992127,0.28890749999845866
+Dermatology,A,46,5,nominal_ordinal,OEFRSI+GranW,"(0.05, 0.05)",0.1,"[14, 19, 20, 27]",4,34,False,0.9863013698630136,0.9899494936611666,0.98,0.9843111970771545,2.6268407909992675,0.2136207919993467

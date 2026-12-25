@@ -1,0 +1,6 @@
+dataset,group,seed,fold,variant,method,reducer_cfg,clf_cfg,reduct,reduct_size,n_attr,empty_reduct,accuracy,gmean,worst_recall,macro_f1,time_tune_s,time_reduct_s
+Automobile,A,45,1,first_index,OEFRSI+GranW,"(0.05, 0.01)",0.1,"[1, 2, 17]",3,25,False,0.8780487804878049,0.8728715609439696,0.8,0.8768768768768769,0.78457808299936,0.04144929200083425
+Automobile,A,45,2,first_index,OEFRSI+GranW,"(0.05, 0.01)",0.1,"[1, 2, 17]",3,25,False,0.9,0.8986100377805714,0.85,0.899749373433584,0.7702022079993185,0.048651082999640494
+Automobile,A,45,3,first_index,OEFRSI+GranW,"(0.05, 0.05)",0.1,"[1, 2, 6, 14]",4,25,False,0.775,0.7416198487095663,0.55,0.7630019749835418,0.8391168750003999,0.06137691699950665
+Automobile,A,45,4,first_index,OEFRSI+GranW,"(0.05, 0.01)",0.1,"[1, 2, 17]",3,25,False,0.875,0.8746427842267951,0.85,0.8749218261413383,0.7840323749987874,0.04461545900085184
+Automobile,A,45,5,first_index,OEFRSI+GranW,"(0.05, 0.01)",0.1,"[1, 2, 4, 6]",4,25,False,0.7,0.6708203932499369,0.5,0.6875,0.7223027910004021,0.05577350000021397

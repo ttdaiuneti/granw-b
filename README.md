@@ -23,12 +23,14 @@ on the selected reduct.
 | `extension/*_out/`, `extension/e1h/` | Fold-level results: one CSV per condition, one row per (seed, fold, method). |
 | `extension/E1*_LOCK.sha256` | SHA-256 checksums of the stored results and of the scripts that produced them. |
 | `extension/data_cache/` | The six benchmarks of groups C and D with injected missing values (seed 2026), the six imbalanced-learn source files (`imblearn/zenodo/`) and the OpenML files of Sick (38) and Anneal (2). |
+| `extension/e1q/cache/` | The same benchmarks injected with the seeds 2027 and 2028 (see [Three versions of the injected missingness](#three-versions-of-the-injected-missingness)). |
+| `extension/tests/` | Assertion tests of the OEFRSI and SMOTE-NDERR reimplementations against hand-computed examples, and a mutation check. |
 | `uci_cache/`, `netcache.py` | Local copies of the UCI files read by the loaders, named by the SHA-1 of their URL. |
 | `dataset_cache/` | The UCI Mushroom file, from which a fixed subsample of 1000 objects is drawn. |
 | `generated/` | Output of the table and figure scripts. |
 
-`extension/e1_config.md` and `extension/e1g_config.md` are the protocol notes written before the runs
-(in Vietnamese).
+`extension/e1_config.md`, `extension/e1g_config.md` and `extension/e1k_config.md` to `extension/e1q_config.md`
+are the protocol notes written before the runs (in Vietnamese).
 
 ## Requirements
 
@@ -44,7 +46,12 @@ cd extension
 python3 e1g_tables.py      # sensitivity table and figure
 python3 e2b_tables.py      # every other table and generated/numbers.tex
 python3 e2b_figs.py        # remaining figures
+python3 e1jk_tables.py     # comparison with the published reducers OEFRSI and SMOTE-NDERR
+python3 e1l_tables.py      # OEFRSI under other readings of its source, and the scaling checks
+python3 e1q_tables.py      # groups C and D pooled over three versions of the injected missingness
 python3 audit_tables.py    # recomputes every table cell independently from the raw results
+python3 audit_jk.py        # recomputes the numbers of the last four scripts independently
+(cd tests && python3 test_oefrsi.py && python3 test_nder.py)
 python3 example_prelim.py  # Examples 1 and 2 and the non-monotonicity construction, in exact fractions
 ```
 
@@ -74,6 +81,14 @@ block at a time and skips blocks that are already stored, so it can be interrupt
 | `e1_gate_reproduce.py` | (prints) | Agreement of `e1_core.py` with the separate implementation (`raw_results.csv`). |
 | `e1h_run_all.py`, `mar_avg.py` | `e1h/` | Group C under MAR (see below). |
 | `e1i_float64_check.py` | `e1i_float64_check.csv` | The searches of GranW and GranW-B rerun with every s_a stored in double precision. |
+| `e1j_run.py`, `e1j_reducers.py` | `e1j_out/` | GranW with the reducts of OEFRSI (Pan et al., 2026) and SMOTE-NDERR (Zhang et al., 2018). |
+| `e1k_joint.py` | `e1k_out/` | GranW-B with the four fixed constants changed together. |
+| `e1l_run.py`, `e1l_oefrsi_variants.py` | `e1l_out/` | OEFRSI under the readings that change one point its source leaves open. |
+| `e1o_run.py` | `e1o_out/` | OEFRSI with base-2 logarithms, permuted row orders and permuted nominal codes. |
+| `e1p_run.py`, `e1p_shared.py` | `e1p_out/` | Every external method rerun with scaling fitted on the training fold only (see below). |
+| `e1q_run.py`, `e1q_inject.py` | `e1q_out/` | Groups C and D on the versions injected with the seeds 2027 and 2028. |
+| `e1m_peak_mem.py`, `e1n_polar_foldwise.py` | `e1m_peak_mem.log`, `e1n_polar_foldwise.csv` | Peak memory of one outer fold; polar encoding scaled on the training fold. |
+| `r020_const_cols.py`, `r020_const_rerun.py`, `r020_global_check.py` | `r020_global_*.csv` | Effect of the global min-max of `e1_run._prep` on the internal pipelines (no change in G-mean or worst-class recall). |
 
 ### MAR with average ranks
 
@@ -84,6 +99,21 @@ with the same value have the same removal probability. `e1_data.inject` breaks t
 (injected data in `e1h/cache/`). `e2b_tables.py` and `audit_tables.py` read the MAR rows from `e1h/`.
 The row-order results in `e1_out/` and the comparison in `e1h_out/` and `e1h/numbers_mar_check.tex`
 are kept for reference.
+
+### Fold-wise scaling of the external methods
+
+`e1_run._prep` scales every continuous attribute by its min and max over the whole table. The COFRS
+pipelines are unaffected, since R_CO with sigma_a computed on the training fold is invariant under affine maps
+(`r020_global_check.py`). The external methods were rerun without this step (`e1p_out/`), so that each
+scales on its own training rows only; `foldwise_override.py` puts these values in place of the stored
+external-method rows when the tables are built.
+
+### Three versions of the injected missingness
+
+Groups C and D were injected three times, with the seeds 2026 (`data_cache/`, results in `e1_out/`,
+`e1b_out/`, `e1d_out/`, `e1h/`) and 2027 and 2028 (`e1q/cache/`, results in `e1q_out/r2027/` and
+`e1q_out/r2028/`). The injection probabilities are the same; only the seed changes. `e1q_tables.py`
+pools the average ranks over the three versions and lists the ranks of each version.
 
 ## Licence
 
