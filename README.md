@@ -28,8 +28,9 @@ on the selected reduct.
 | `uci_cache/`, `netcache.py` | Local copies of the UCI files read by the loaders, named by the SHA-1 of their URL. |
 | `dataset_cache/` | The UCI Mushroom file, from which a fixed subsample of 1000 objects is drawn. |
 | `generated/` | Output of the table and figure scripts. |
+| `manuscript_ai` | Symbolic link to `generated/`: `e1s_tables.py` and `e1s_posthoc.py` are locked and write to this name. |
 
-`extension/e1_config.md`, `extension/e1g_config.md` and `extension/e1k_config.md` to `extension/e1q_config.md`
+`extension/e1_config.md`, `extension/e1g_config.md` and `extension/e1k_config.md` to `extension/e1s_config.md`
 are the protocol notes written before the runs (in Vietnamese).
 
 ## Requirements
@@ -49,8 +50,11 @@ python3 e2b_figs.py        # remaining figures
 python3 e1jk_tables.py     # comparison with the published reducers OEFRSI and SMOTE-NDERR
 python3 e1l_tables.py      # OEFRSI under other readings of its source, and the scaling checks
 python3 e1q_tables.py      # groups C and D pooled over three versions of the injected missingness
+python3 e1r_tables.py      # leave-one-out with scales re-estimated without the held-out object
+python3 e1s_tables.py      # empty granules and the bound with the fallback (Table of bounds per dataset)
+python3 e1s_posthoc.py     # post hoc correlations of the bound gap with the empty-granule rate
 python3 audit_tables.py    # recomputes every table cell independently from the raw results
-python3 audit_jk.py        # recomputes the numbers of the last four scripts independently
+python3 audit_jk.py        # recomputes every in-text number independently from the raw results
 (cd tests && python3 test_oefrsi.py && python3 test_nder.py)
 python3 example_prelim.py  # Examples 1 and 2 and the non-monotonicity construction, in exact fractions
 ```
@@ -88,6 +92,8 @@ block at a time and skips blocks that are already stored, so it can be interrupt
 | `e1p_run.py`, `e1p_shared.py` | `e1p_out/` | Every external method rerun with scaling fitted on the training fold only (see below). |
 | `e1q_run.py`, `e1q_inject.py` | `e1q_out/` | Groups C and D on the versions injected with the seeds 2027 and 2028. |
 | `e1m_peak_mem.py`, `e1n_polar_foldwise.py` | `e1m_peak_mem.log`, `e1n_polar_foldwise.csv` | Peak memory of one outer fold; polar encoding scaled on the training fold. |
+| `e1r_run.py` | `e1r_out/` | gamma^w, the bound and the reduct with every sigma_a re-estimated without the held-out object. |
+| `e1s_run.py`, `e1s_fbsize.py` | `e1s_out/`, `e1s_cand/`, `e1s_fbsize.csv` | Empty granules, gamma^w with the fallback masses and its bound; fallback neighbourhood sizes. |
 | `r020_const_cols.py`, `r020_const_rerun.py`, `r020_global_check.py` | `r020_global_*.csv` | Effect of the global min-max of `e1_run._prep` on the internal pipelines (no change in G-mean or worst-class recall). |
 
 ### MAR with average ranks

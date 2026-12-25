@@ -22,6 +22,11 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 MS = HERE.parent / "generated"
+for _d in (HERE.parent / "granw-b", HERE.parent):     # local copies of the UCI files (netcache), no download
+    if (_d / "netcache.py").exists():
+        sys.path.insert(0, str(_d))
+        import netcache  # noqa: E402,F401
+        break
 problems, checked = [], []
 
 
@@ -34,7 +39,10 @@ def macros(fname):
 
 
 MAC = {**macros("numbers.tex"), **macros("numbers_jk.tex"), **macros("numbers_l.tex"),
-       **(macros("numbers_q.tex") if (MS / "numbers_q.tex").exists() else {})}
+       **(macros("numbers_q.tex") if (MS / "numbers_q.tex").exists() else {}),
+       **(macros("numbers_r.tex") if (MS / "numbers_r.tex").exists() else {}),
+       **(macros("numbers_s.tex") if (MS / "numbers_s.tex").exists() else {}),
+       **(macros("numbers_s2.tex") if (MS / "numbers_s2.tex").exists() else {})}
 
 
 def check(name, value, fmt=None):
@@ -472,6 +480,154 @@ if (MS / "tables" / "injected_pooled.tex").exists():
         check(f"nqMCARGmean{k_}Max", max(unw[c_]), "{:.3f}")
     check("nqLenzZeroMin", str(min(lz)))
     check("nqLenzZeroMax", str(max(lz)))
+
+# ---------------------------------------------------------------- E1r: strict leave-one-out and empty granules
+if (MS / "numbers_r.tex").exists():
+    from scipy.stats import wilcoxon as _wx
+    rr = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(str(HERE / "e1r_out" / "*.csv")))], ignore_index=True)
+    if len(rr) != 425 or not (rr.ctrl_B_ok.all() and rr.ctrl_S_ok.all() and rr.ctrl_gmean_ok.all()):
+        problems.append("E1r: incomplete or a control failed")
+    check("nrBlocks", str(len(rr)))
+    check("nrSamePct", 100.0 * np.mean([json.loads(a_) == json.loads(b_) for a_, b_ in zip(rr.B_star, rr.B_strict)]),
+          "{:.1f}")
+    ad = np.abs(rr.gw_B_strict.to_numpy() - rr.gw_B_fixed.to_numpy())
+    check("nrDgwMean", ad.mean(), "{:.4f}")
+    check("nrDgwMax", ad.max(), "{:.3f}")
+    check("nrBoundViol", str(int((rr.ber_strict > 2 * (1 - rr.gw_B_strict) + 1e-9).sum())))
+    pr = rr.pivot_table(index="dataset", values=["gmean_strict", "gmean_star", "worst_strict", "worst_star",
+                                                 "empty_loo", "empty_loo_min", "fb_loo_correct", "fb_test_correct",
+                                                 "empty_test", "ber_fixed", "ber_nofb", "gw_B_fixed"], aggfunc="mean")
+    for col, k in (("gmean", "G"), ("worst", "W")):
+        x = pr[f"{col}_strict"] - pr[f"{col}_star"]
+        check(f"nr{k}diff", x.mean(), "{:+.3f}")
+        check(f"nr{k}wtl", f"{(x > 1e-9).sum()}/{(x.abs() <= 1e-9).sum()}/{(x < -1e-9).sum()}")
+        check(f"nr{k}p", _wx(x.to_numpy(), zero_method="zsplit").pvalue, "{:.2f}")
+    for k, col, f_ in (("EmptyLoo", "empty_loo", "{:.1f}"), ("EmptyLooMinority", "empty_loo_min", "{:.1f}"),
+                       ("EmptyTest", "empty_test", "{:.1f}"), ("FbLooCorrect", "fb_loo_correct", "{:.0f}"),
+                       ("FbTestCorrect", "fb_test_correct", "{:.0f}")):
+        check(f"nr{k}", 100 * pr[col].mean(), f_)
+    check("nrEmptyLooMin", 100 * pr.empty_loo.min(), "{:.1f}")
+    check("nrEmptyLooMax", 100 * pr.empty_loo.max(), "{:.1f}")
+    check("nrFbLooCorrectMin", 100 * pr.fb_loo_correct.min(), "{:.0f}")
+    check("nrFbLooCorrectMax", 100 * pr.fb_loo_correct.max(), "{:.0f}")
+    check("nrBerFb", pr.ber_fixed.mean(), "{:.3f}")
+    check("nrBerNofb", pr.ber_nofb.mean(), "{:.3f}")
+    check("nrBound", (2 * (1 - pr.gw_B_fixed)).mean(), "{:.3f}")
+
+# ---------------------------------------------------------------- E1s: bound with fallback, tightness, candidates
+if (MS / "numbers_s.tex").exists():
+    ss = read("e1s_out")
+    sc = read("e1s_cand")
+    rr2 = read("e1r_out")[["dataset", "seed", "fold", "empty_loo"]]
+    if len(ss) != 425 or not ss[["ctrl_B_ok", "ctrl_gw_ok", "ctrl_ber_ok", "ctrl_gmean_ok", "ctrl_pred_ok"]].all().all():
+        problems.append("E1s: incomplete or a control failed")
+    ss = ss.merge(rr2, on=["dataset", "seed", "fold"])
+    b1 = 2.0 * (1.0 - ss.gw_B.to_numpy())
+    bN = 2.0 * (1.0 - ss.gwN_B.to_numpy())
+    lo_ = ss.ber_fb.to_numpy()
+    check("nsBoundNViol", str(int((lo_ > bN + 1e-9).sum())))
+    check("nsGapMed", float(np.median(b1 - lo_)), "{:.2f}")
+    check("nsGapNMed", float(np.median(bN - lo_)), "{:.2f}")
+    check("nsGapQlo", float(np.percentile(b1 - lo_, 25)), "{:.2f}")
+    check("nsGapQhi", float(np.percentile(b1 - lo_, 75)), "{:.2f}")
+    check("nsNonVacN", 100.0 * float(np.mean(bN < 1)), "{:.1f}")
+    ss = ss.assign(b1=b1, bN=bN, err=1 - ss.gmean_star)
+    gm_ = ss.groupby("dataset")[["b1", "bN", "ber_fb", "err", "empty_loo", "gw_B", "gwN_B"]].mean()
+    check("nsBoundN", gm_.bN.mean(), "{:.3f}")
+    check("nsDgwN", (gm_.gwN_B - gm_.gw_B).mean(), "{:.3f}")
+
+    def _sr(a, b):   # Spearman via ranks (pandas), independent of scipy.spearmanr
+        a, b = pd.Series(np.asarray(a, float)).rank(), pd.Series(np.asarray(b, float)).rank()
+        return float(np.corrcoef(a, b)[0, 1])
+    check("nsRhoBetween", _sr(gm_.b1, gm_.err), "{:.2f}")
+    check("nsRhoPooled", _sr(ss.b1, ss.err), "{:.2f}")
+    check("nsRhoGapEmpty", _sr(gm_.b1 - gm_.ber_fb, gm_.empty_loo), "{:.2f}")
+    wi = [_sr(g_.b1, g_.err) for _, g_ in ss.groupby("dataset")]
+    check("nsRhoWithin", float(np.mean(wi)), "{:.2f}")
+    check("nsRhoWithinPos", str(int(np.sum(np.array(wi) > 0))))
+    from e1b_data import all_loaders_b as _alb2
+    irs = {}
+    for n_, g_, l_ in _alb2():
+        if g_ in ("A", "B"):
+            c_ = np.bincount(pd.factorize(l_()[1])[0])
+            irs[n_] = c_.max() / c_.min()
+    hi_ = [n_ for n_ in gm_.index if irs[n_] >= 3]
+    lo2 = [n_ for n_ in gm_.index if irs[n_] < 3]
+    check("nsNHi", str(len(hi_)))
+    check("nsGapHi", (gm_.loc[hi_].b1 - gm_.loc[hi_].ber_fb).mean(), "{:.2f}")
+    check("nsGapLo", (gm_.loc[lo2].b1 - gm_.loc[lo2].ber_fb).mean(), "{:.2f}")
+
+    def _cand(q):
+        out = {}
+        for (ds_, s_, f_), gb in sc.groupby(["dataset", "seed", "fold"]):
+            vals = []
+            for _, gr in gb.groupby("round"):
+                if len(gr) >= 3 and gr[q].nunique() > 1 and gr.test_ba.nunique() > 1:
+                    vals.append(_sr(gr[q], gr.test_ba))
+            if vals:
+                out.setdefault(ds_, []).append(np.mean(vals))
+        return pd.Series({k: np.mean(v) for k, v in out.items()})
+    cw, cs = _cand("gw"), _cand("gsoft")
+    sc = sc.assign(loo_ba=1 - sc.ber_loo_fb)
+    check("nsCandN", str(len(sc)))
+    check("nsCandRhoW", cw.mean(), "{:.2f}")
+    check("nsCandRhoS", cs.mean(), "{:.2f}")
+    check("nsCandRhoLoo", _cand("loo_ba").mean(), "{:.2f}")
+    dx = (cw - cs).dropna()
+    check("nsCandWtl", f"{(dx > 0).sum()}/{(dx == 0).sum()}/{(dx < 0).sum()}")
+    check("nsCandWpos", str(int((cw > 0).sum())))
+    if "nsRhoLooTestWithin" in MAC:     # post hoc (e1s_posthoc.md)
+        lt_ = [_sr(g_.ber_fb, g_.test_ber) for _, g_ in ss.groupby("dataset")]
+        bl_ = [_sr(g_.b1, g_.ber_fb) for _, g_ in ss.groupby("dataset")]
+        bt_ = [_sr(g_.b1, g_.test_ber) for _, g_ in ss.groupby("dataset")]
+        check("nsRhoLooTestWithin", float(np.mean(lt_)), "{:.2f}")
+        check("nsRhoLooTestPos", str(int(np.sum(np.array(lt_) > 0))))
+        check("nsRhoBoundLooWithin", float(np.mean(bl_)), "{:.2f}")
+        check("nsRhoBoundLooPos", str(int(np.sum(np.array(bl_) > 0))))
+        check("nsRhoBoundTestWithin", float(np.mean(bt_)), "{:.2f}")
+    fz = pd.read_csv(HERE / "e1s_fbsize.csv")
+    check("nsFbPosMean", fz.pos_sum.sum() / fz.n_fb.sum(), "{:.0f}")
+    check("nsFbPosMax", str(int(fz.pos_max.max())))
+    nfb = ss.n_fb_test.to_numpy()
+    check("nsFbTestGtK", 100 * float((ss.fb_test_gt_k0.fillna(0).to_numpy() * nfb).sum() / nfb.sum()), "{:.0f}")
+    import foldwise_override as _FO
+    bb = _FO.apply(read("e1b_out"), "e1b_out")
+    sv_ = bb[(bb.dataset == "Sick") & (bb.method == "SVM_bal_T")]
+    check("nsSvmSick", float((sv_.time_tune_s + sv_.time_eval_s).mean()), "{:.2f}")
+
+# ---------------------------------------------------------------- IR association: partial correlations; Mushroom
+if "nirPartialAll" in MAC:
+    from scipy.stats import rankdata as _rk, spearmanr as _sp
+    e1g = read("e1_out")
+    prim = sorted(e1g[e1g.group.isin(["A", "B"])].dataset.unique())
+    G2 = e1g[e1g.dataset.isin(prim) & e1g.method.isin(["P2", "P4"])].groupby(["dataset", "method"]).gmean.mean().unstack()
+    gn = (G2["P4"] - G2["P2"]).loc[prim]
+    from e1b_data import all_loaders_b as _alb
+    rows_ = {}
+    for n_, g_, l_ in _alb():
+        if n_ in prim:
+            X_, y_, t_ = l_()
+            c_ = np.bincount(pd.factorize(y_)[0])
+            rows_[n_] = dict(IR=c_.max() / c_.min(), n=len(X_), m=X_.shape[1], K=len(c_), miss=100 * X_.isna().values.mean(),
+                             nom=sum(1 for col in X_.columns if t_[col] == "categorical"))
+    ch = pd.DataFrame(rows_).T.loc[prim].astype(float)
+
+    def _pc(x, y, Z):
+        rx, ry = _rk(x), _rk(y)
+        D = np.column_stack([np.ones(len(rx))] + [_rk(z) for z in Z])
+        res = lambda v: v - D @ np.linalg.solve(D.T @ D, D.T @ v)   # noqa: E731
+        return float(np.corrcoef(res(rx), res(ry))[0, 1])
+    oth = ["n", "m", "K", "miss", "nom"]
+    check("nirOtherMaxAbs", max(abs(_sp(ch[c], gn)[0]) for c in oth), "{:.2f}")
+    check("nirOtherMinP", min(_sp(ch[c], gn)[1] for c in oth), "{:.2f}")
+    pcs = [_pc(ch.IR, gn, [ch[c]]) for c in oth]
+    check("nirPartialMin", min(pcs), "{:.2f}")
+    check("nirPartialMax", max(pcs), "{:.2f}")
+    check("nirPartialAll", _pc(ch.IR, gn, [ch[c] for c in ["n", "m", "K", "miss"]]), "{:.2f}")
+    mf = pd.read_csv(HERE.parent / "dataset_cache" / "agaricus-lepiota.data", header=None, na_values="?")
+    ix = np.random.RandomState(42).choice(len(mf), size=1000, replace=False)
+    check("nmushPoisFull", 100 * (mf[0] == "p").mean(), "{:.1f}")
+    check("nmushPoisSub", 100 * (mf[0].iloc[ix] == "p").mean(), "{:.1f}")
 
 print(f"checked {len(checked)} items; {len(problems)} problems")
 for p in problems:

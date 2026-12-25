@@ -1,4 +1,4 @@
-"""Tables and in-text numbers for manuscript_v2 after review round 1 (E1 + E1b).
+"""Tables and in-text numbers of the paper (E1 + E1b).
 External baselines are the tuned, fairly encoded ones of E1b (suffix _T); the
 default-hyper-parameter E1 baselines appear only in the sensitivity table. Group-D
 conditions (MNAR 20%, MCAR 40%) come from e1b_out_full/. Equivalence: TOST with margin
@@ -133,6 +133,16 @@ def pretty(n):
 
 def wtl(d):
     return f"{(d > 1e-9).sum()}/{(d.abs() <= 1e-9).sum()}/{(d < -1e-9).sum()}"
+
+
+def partial_spearman(x, y, Z):
+    """Spearman correlation of x and y after removing the linear effect of the ranks of the columns of Z."""
+    from scipy.stats import rankdata
+    rx, ry = rankdata(x), rankdata(y)
+    D = np.column_stack([np.ones(len(rx))] + [rankdata(Z[c]) for c in Z])
+    ex = rx - D @ np.linalg.lstsq(D, rx, rcond=None)[0]
+    ey = ry - D @ np.linalg.lstsq(D, ry, rcond=None)[0]
+    return float(np.corrcoef(ex, ey)[0, 1])
 
 
 def load():
@@ -637,6 +647,19 @@ def extras(d, meta, names):
         num(f"gainHi{mk}", gain[ir >= 3].mean(), "{:+.3f}"); num(f"gainLo{mk}", gain[ir < 3].mean(), "{:+.3f}")
         lodo = [wilcoxon(T.drop(index=k)["P4"], T.drop(index=k)["P2"], zero_method="zsplit").pvalue for k in T.index]
         num(f"lodoMax{mk}", max(lodo), "{:.4f}")
+        if mk == "G":                    # other dataset characteristics: marginal and partial Spearman correlations
+            ch = meta.loc[gain.index, ["n", "m", "K", "miss", "nom"]].astype(float)
+            num("irOtherMaxAbs", max(abs(spearmanr(ch[c], gain).statistic) for c in ch), "{:.2f}")
+            num("irOtherMinP", min(spearmanr(ch[c], gain).pvalue for c in ch), "{:.2f}")
+            par = [partial_spearman(ir, gain, ch[[c]]) for c in ch]
+            num("irPartialMin", min(par), "{:.2f}"); num("irPartialMax", max(par), "{:.2f}")
+            num("irPartialAll", partial_spearman(ir, gain, ch[["n", "m", "K", "miss"]]), "{:.2f}")
+    # Mushroom: simple random subsample of 1000 objects (pp2_extra_datasets.load_mushroom_fixed, seed 42)
+    import pp2_extra_datasets as PX
+    mfull = pd.read_csv(PX.MUSHROOM_CACHE, header=None, na_values="?")
+    _, ysub, _ = PX.load_mushroom_fixed()
+    num("mushPoisFull", 100 * (mfull.iloc[:, 0] == "p").mean(), "{:.1f}")
+    num("mushPoisSub", 100 * ysub.mean(), "{:.1f}")
     gain = t["P4"] - t["P2"]
     lossir = meta.loc[gain.index[gain < -1e-9], "IR"].astype(float)
     num("nLossG", len(lossir), "{}"); num("lossMaxIRG", lossir.max(), "{:.2f}")
